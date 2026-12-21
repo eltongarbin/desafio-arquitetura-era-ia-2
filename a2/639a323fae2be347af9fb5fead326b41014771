@@ -1,0 +1,56 @@
+docs/adr/ADR-003-prompt-cache.md
+  s_b5dd5eb609d673::t_742070417f6f4d 1-19
+docs/incidents/INC-02.md
+  s_b5dd5eb609d673::t_fe0571b2ecb820 1-26
+docs/adr/ADR-005-telemetry-redaction.md
+  s_b5dd5eb609d673::t_739d8dc6b7bb7c 1-19
+evals/incidents.jsonl
+  s_b5dd5eb609d673::t_ce9fae7a8b663a 1-11
+docs/adr/ADR-006-paired-quality-gate.md
+  s_b5dd5eb609d673::t_61912cd4a5d10c 1-19
+docs/incidents/INC-05.md
+  s_b5dd5eb609d673::t_27999f99ac5184 1-28
+docs/adr/ADR-004-untrusted-content.md
+  s_b5dd5eb609d673::t_5574878d22474e 1-19
+docs/incidents/INC-01.md
+  s_b5dd5eb609d673::t_05f9b6bf114027 1-27
+.github/workflows/quality-gate.yml
+  s_b5dd5eb609d673::t_73a6befef16640 1-41
+docs/adr/ADR-001-cache-scope.md
+  s_b5dd5eb609d673::t_118c0644bb09fa 1-19
+docs/incidents/INC-06.md
+  s_b5dd5eb609d673::t_01b12885894ec1 1-24
+docs/incidents/INC-04.md
+  s_b5dd5eb609d673::t_558015e0ae6cfd 1-28
+evals/run.py
+  s_b5dd5eb609d673::t_2ed3fe114e02c2 1-33,42-60,62-201,203-204,206-227,235-248,255-496
+  s_b5dd5eb609d673::t_78a64af6c4c22f 61
+  s_b5dd5eb609d673::t_075c7141b043e3 34-41
+  s_b5dd5eb609d673::t_0d3dd198526ff6 202,205
+  s_b5dd5eb609d673::t_23649d843d16b1 228-234
+  s_b5dd5eb609d673::t_f7a4bfe4f0533e 249-254
+docs/adr/ADR-002-document-invalidation.md
+  s_b5dd5eb609d673::t_b9bb87f4f9ce0e 1-19
+docs/threat-model.md
+  s_b5dd5eb609d673::t_76d7c71851e4c0 1-46
+docs/incidents/INC-03.md
+  s_b5dd5eb609d673::t_96a6b1f823d787 1-31
+evals/baselines/v1-baseline.json
+  s_b5dd5eb609d673::t_9a3a51b0b6412b 1-196
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2639a323fae2be347af9fb5fead326b41014771",
+  "prompts": {},
+  "sessions": {
+    "s_b5dd5eb609d673": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "efbd9104-664a-46b8-b901-401714e1f9ba",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    }
+  }
+}
