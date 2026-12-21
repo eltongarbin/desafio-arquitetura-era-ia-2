@@ -13,7 +13,8 @@ def setup() -> None:
     resource = Resource.create({"service.name": config.OTEL_SERVICE_NAME,
                                 "deployment.environment.name": config.APP_ENV})
     provider = TracerProvider(resource=resource)
-    exporter = OTLPSpanExporter(endpoint=f"{config.OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces")
+    endpoint = config.OTEL_EXPORTER_OTLP_ENDPOINT.rstrip("/")
+    exporter = OTLPSpanExporter(endpoint=f"{endpoint}/v1/traces")
     provider.add_span_processor(BatchSpanProcessor(exporter, schedule_delay_millis=1000))
     trace.set_tracer_provider(provider)
 

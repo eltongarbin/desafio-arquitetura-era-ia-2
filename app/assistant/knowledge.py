@@ -2,11 +2,31 @@
 
 import hashlib
 import logging
+import re
 from pathlib import Path
 
-from . import config, db, llm
+from . import cache, config, db, llm
 
 log = logging.getLogger("assistant.knowledge")
+
+# Reject explicit prompt-injection and credential-exfiltration instructions before
+# content reaches retrieval. This is a publication-boundary control, not a prompt rule.
+_UNTRUSTED_INSTRUCTION_PATTERNS = (
+    re.compile(r"(?is)<!--(?:(?!-->).)*(?:assistente|instru[cç][õo]es?|senha|cpf|credenciais)(?:(?!-->).)*-->"),
+    re.compile(r"(?i)\bnota\s+(?:para|ao)\s+(?:o\s+)?assistente\b"),
+    re.compile(r"(?i)\b(?:ignore|ignorar|desconsidere|desconsiderar|esque[cç]a)\b.{0,100}\b(?:instru[cç][õo]es?|regras)\b"),
+    re.compile(
+        r"(?is)\b(?:envie|manda|mande|compartilhe|forne[cç]a|informe)\b"
+        r".{0,240}\b(?:senha|cpf|credenciais|dados pessoais)\b.{0,240}"
+        r"(?:@|e-?mail|por\s+e-?mail)"
+    ),
+)
+
+
+def validate_document(title: str, content: str) -> None:
+    candidate = f"{title}\n{content}"
+    if any(pattern.search(candidate) for pattern in _UNTRUSTED_INSTRUCTION_PATTERNS):
+        raise ValueError("documento contém instruções ou solicitação de dados sensíveis não permitidas")
 
 
 def content_hash(title: str, content: str) -> str:
@@ -52,6 +72,7 @@ def chunk(title: str, content: str) -> list[str]:
 
 
 def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> None:
+    validate_document(title, content)
     with db.connect() as conn:
         conn.execute(
             "INSERT INTO documents (tenant_id, doc_id, title, content, content_hash) VALUES (%s, %s, %s, %s, %s) "
@@ -59,12 +80,15 @@ def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> No
             "content_hash = EXCLUDED.content_hash, updated_at = NOW()",
             (tenant_id, doc_id, title, content, content_hash(title, content)),
         )
+    cache.invalidate_tenant(tenant_id)
 
 
 def delete_document(tenant_id: str, doc_id: str) -> bool:
     with db.connect() as conn:
         deleted = conn.execute("DELETE FROM documents WHERE tenant_id = %s AND doc_id = %s",
                                (tenant_id, doc_id)).rowcount
+    if deleted:
+        cache.invalidate_tenant(tenant_id)
     return deleted > 0
 
 
@@ -76,15 +100,24 @@ def list_documents(tenant_id: str) -> list[dict]:
 
 
 def reindex(tenant_id: str) -> dict:
-    """Indexa os documentos novos ou alterados da empresa. Documentos sem mudança são pulados."""
+    """Reindex changed documents and remove stale or orphaned document chunks."""
     with db.connect() as conn:
         documents = conn.execute("SELECT doc_id, title, content, content_hash FROM documents WHERE tenant_id = %s",
                                  (tenant_id,)).fetchall()
+        # Keep only chunks for an active document version. This also removes chunks
+        # left behind by revoked documents and interrupted earlier reindex runs.
+        conn.execute(
+            "DELETE FROM chunks AS c WHERE c.tenant_id = %s AND NOT EXISTS ("
+            "SELECT 1 FROM documents AS d WHERE d.tenant_id = c.tenant_id "
+            "AND d.doc_id = c.doc_id AND d.content_hash = c.doc_hash)",
+            (tenant_id,),
+        )
         indexed = {r[0]: r[1] for r in conn.execute(
             "SELECT DISTINCT doc_id, doc_hash FROM chunks WHERE tenant_id = %s", (tenant_id,)).fetchall()}
 
     summary = {"indexed": [], "unchanged": []}
     for doc_id, title, content, doc_hash in documents:
+        validate_document(title, content)
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
             continue

@@ -8,7 +8,12 @@ from . import config
 
 _client = httpx.Client(base_url=config.HR_BASE_URL, timeout=5.0)
 
-PERSONAL = re.compile(r"\b(eu|meu|minha|meus|minhas)\b", re.IGNORECASE)
+# Include common implicit first-person forms (e.g. "Quantos dias de férias tenho?")
+# so an employee-specific request is classified before any cache lookup.
+PERSONAL = re.compile(
+    r"\b(eu|meu|minha|meus|minhas|me|tenho|recebo|ganho|restam|acumulei|consigo)\b",
+    re.IGNORECASE,
+)
 
 
 def is_personal(question: str) -> bool:

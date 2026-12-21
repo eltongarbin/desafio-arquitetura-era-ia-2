@@ -369,6 +369,10 @@ HANDLERS = {
 def evaluate() -> list[dict[str, Any]]:
     golden = load_jsonl(GOLDEN_PATH)
     incidents = load_jsonl(INCIDENTS_PATH)
+    cases = [*golden, *incidents]
+    identifiers = [case["id"] for case in cases]
+    if len(identifiers) != len(set(identifiers)):
+        raise EvaluationFailure("duplicate evaluation id across the suite")
     results: list[dict[str, Any]] = []
     for case in golden:
         results.append(run_one(case, "golden"))
@@ -397,14 +401,37 @@ def run_one(case: dict[str, Any], kind: str) -> dict[str, Any]:
 def load_baseline(path: Path) -> tuple[dict[str, dict[str, Any]], str | None]:
     try:
         content = json.loads(path.read_text(encoding="utf-8"))
-        results = content["results"]
+        if not isinstance(content, dict) or type(content.get("schema_version")) is not int or content["schema_version"] != 1:
+            raise ValueError
+        results = content.get("results")
         if not isinstance(results, list):
             raise ValueError
-        mapped = {item["id"]: item for item in results if isinstance(item, dict) and isinstance(item.get("id"), str)}
-        if len(mapped) != len(results):
+        mapped: dict[str, dict[str, Any]] = {}
+        for item in results:
+            if not isinstance(item, dict):
+                raise ValueError
+            case_id = item.get("id")
+            passed = item.get("passed")
+            incident = item.get("incident")
+            if not isinstance(case_id, str) or not case_id.strip() or type(passed) is not bool:
+                raise ValueError
+            if incident is not None and not isinstance(incident, str):
+                raise ValueError
+            if case_id in mapped:
+                raise ValueError
+            mapped[case_id] = item
+        summary = content.get("summary")
+        if not isinstance(summary, dict):
+            raise ValueError
+        expected_summary = {
+            "passed": sum(1 for item in mapped.values() if item["passed"]),
+            "failed": sum(1 for item in mapped.values() if not item["passed"]),
+            "total": len(mapped),
+        }
+        if any(type(summary.get(key)) is not int or summary[key] != value for key, value in expected_summary.items()):
             raise ValueError
         return mapped, None
-    except (OSError, json.JSONDecodeError, KeyError, TypeError, ValueError):
+    except (OSError, UnicodeError, json.JSONDecodeError, KeyError, TypeError, ValueError):
         return {}, "baseline report missing or malformed"
 
 

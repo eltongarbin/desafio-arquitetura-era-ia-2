@@ -9,6 +9,13 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: Optional branch, tag, or commit to evaluate (for example v1-baseline)
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -20,22 +27,49 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.source_ref || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
+      - name: Configure fake credentials for CI
+        run: |
+          cat > "$RUNNER_TEMP/compose-ci.yaml" <<'YAML'
+          services:
+            provider-fake:
+              environment:
+                FAKE_OPENAI_KEY: fake-validation-key
+            app:
+              environment:
+                FAKE_OPENAI_KEY: fake-validation-key
+          YAML
+
       - name: Start clean evaluation stack
-        run: docker compose down -v --remove-orphans && docker compose up -d --build --wait
+        run: >-
+          docker compose -f compose.yaml -f "$RUNNER_TEMP/compose-ci.yaml"
+          down -v --remove-orphans &&
+          docker compose -f compose.yaml -f "$RUNNER_TEMP/compose-ci.yaml"
+          up -d --build --wait
 
       - name: Run paired quality gate
         run: python -I evals/run.py --gate --report "$RUNNER_TEMP/quality-gate-report.json"
 
       - name: Show service logs on failure
         if: failure()
-        run: docker compose logs --no-color
+        run: docker compose -f compose.yaml -f "$RUNNER_TEMP/compose-ci.yaml" logs --no-color
+
+      - name: Upload sanitized evaluation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quality-gate-${{ github.run_id }}
+          path: ${{ runner.temp }}/quality-gate-report.json
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Stop evaluation stack
         if: always()
-        run: docker compose down -v --remove-orphans
+        run: docker compose -f compose.yaml -f "$RUNNER_TEMP/compose-ci.yaml" down -v --remove-orphans

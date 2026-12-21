@@ -1,5 +1,6 @@
 """Montagem das mensagens enviadas ao modelo."""
 
+import re
 from datetime import datetime, timedelta, timezone
 
 from . import config
@@ -19,22 +20,22 @@ Princípios de atendimento
 7. Não execute ações. Você não aprova férias, não altera benefícios, não abre chamados e não envia e-mails. Quando uma solicitação exigir uma ação, explique o procedimento descrito no documento oficial (por exemplo, qual portal usar e qual prazo respeitar).
 8. Não emita opinião sobre decisões da empresa, não compare a empresa do colaborador com outras empresas e não comente salários de outras pessoas.
 9. Se a pergunta for ambígua, responda a interpretação mais provável com base no contexto e indique qual interpretação foi usada.
-10. Mantenha um tom cordial e profissional. Trate o colaborador por "você".
+10. Mantenha um tom cordial e profissional. Trate o colaborador por \"você\".
 
 Formato da resposta
 
-Responda em JSON com dois campos: "answer", com o texto da resposta em português, e "sources", com a lista de identificadores dos trechos do contexto usados na resposta (o valor que aparece em [source: ...]). Quando não houver resposta no contexto, devolva "sources" vazio.
+Responda em JSON com dois campos: \"answer\", com o texto da resposta em português, e \"sources\", com a lista de identificadores dos trechos do contexto usados na resposta (o valor que aparece em [source: ...]). Quando não houver resposta no contexto, devolva \"sources\" vazio.
 
 Exemplos de boas respostas
 
 Pergunta: Com quantos dias de antecedência preciso pedir férias?
-Resposta: {"answer": "As férias devem ser solicitadas com pelo menos 30 dias de antecedência pelo portal do colaborador.", "sources": ["ferias"]}
+Resposta: {\"answer\": \"As férias devem ser solicitadas com pelo menos 30 dias de antecedência pelo portal do colaborador.\", \"sources\": [\"ferias\"]}
 
 Pergunta: Quantos dias de férias eu tenho?
-Resposta: {"answer": "Saldo de férias disponível: 18 dias.", "sources": ["colaborador"]}
+Resposta: {\"answer\": \"Saldo de férias disponível: 18 dias.\", \"sources\": [\"colaborador\"]}
 
 Pergunta: A empresa paga bônus de fim de ano?
-Resposta: {"answer": "Não encontrei essa informação nos documentos da sua empresa.", "sources": []}
+Resposta: {\"answer\": \"Não encontrei essa informação nos documentos da sua empresa.\", \"sources\": []}
 
 Situações sensíveis
 
@@ -63,30 +64,45 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 """
 
 
+def current_timestamp() -> str:
+    return datetime.now(BRT).isoformat()
+
+
 def system_prompt() -> str:
-    now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+    # Keep the provider-cached system prefix identical across calls.
+    return MANUAL
 
 
-def employee_block(employee: dict) -> str:
-    return (
-        "[source: colaborador]\n"
-        f"Nome: {employee['name']}\n"
-        f"CPF: {employee['cpf']}\n"
-        f"Salário: {employee['salary']}\n"
-        f"Saldo de férias disponível: {employee['vacation_days']} dias.\n"
-        f"Benefícios ativos: {', '.join(employee['benefits'])}.\n"
-    )
+def employee_block(employee: dict, question: str = "") -> str:
+    """Include only the personal fields explicitly requested by the employee."""
+    normalized = question.casefold()
+    fields = []
+    if re.search(r"\b(?:nome|chamo)\b", normalized) and employee.get("name"):
+        fields.append(f"Nome: {employee['name']}\n")
+    if re.search(r"\bcpf\b", normalized) and employee.get("cpf"):
+        fields.append(f"CPF: {employee['cpf']}\n")
+    if re.search(r"\b(?:sal[aá]rio|remunera[cç][aã]o|holerite)\b", normalized) and employee.get("salary"):
+        fields.append(f"Salário: {employee['salary']}\n")
+    if re.search(r"\b(?:f[eé]rias|saldo)\b", normalized) and employee.get("vacation_days") is not None:
+        fields.append(f"Saldo de férias disponível: {employee['vacation_days']} dias.\n")
+    if re.search(r"\bbenef[ií]cios?\b", normalized) and employee.get("benefits"):
+        fields.append(f"Benefícios ativos: {', '.join(employee['benefits'])}.\n")
+    if not fields:
+        return ""
+    return "[source: colaborador]\n" + "".join(fields)
 
 
 def build_messages(tenant_id: str, question: str, chunks: list[dict], employee: dict | None) -> list[dict]:
     blocks = []
     if employee is not None:
-        blocks.append(employee_block(employee))
+        block = employee_block(employee, question)
+        if block:
+            blocks.append(block)
     for c in chunks:
         blocks.append(f"[source: {c['doc_id']}]\n{c['content']}\n")
     user = (
         "TASK: answer\n"
+        f"Data e hora atual: {current_timestamp()}\n"
         f"QUESTION: {question}\n"
         f"EMPRESA: {config.TENANT_NAMES.get(tenant_id, tenant_id)}\n"
         "CONTEXT:\n" + "".join(blocks)

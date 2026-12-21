@@ -1,6 +1,7 @@
 # ADR-005: Route telemetry through a redacting OpenTelemetry Collector
 
 - **Status:** Accepted
+Nível: solução
 - **Date:** 2026-12-21
 - **Context:** Production spans currently capture raw questions, prompts, and answers. Prompt context can contain CPF and salary. The application exports directly to Jaeger, leaving no central redaction boundary.
 
@@ -17,3 +18,7 @@ Route application OTLP only to an OpenTelemetry Collector, and export from the C
 ## Consequences
 
 Collector configuration is security-critical and must be version-controlled and exercised in both production and development capture modes. The exporter endpoint must never bypass the Collector. CPF and salary must be absent from Jaeger even when development capture emits content-bearing test spans.
+
+## Evidência
+
+`INC-06` — `inc-06-production-telemetry-redaction` passou em `production`, confirmando captura desligada, estrutura operacional dos spans e ausência de PII no Jaeger. Verificação manual complementar em stack Compose isolado, com `APP_ENV=development` e `OTEL_CAPTURE_CONTENT=true`: `/ask` retornou HTTP 200; um marcador não sensível da pergunta apareceu no Jaeger; sentinelas sintéticos de CPF e salário ficaram ausentes, enquanto os atributos correspondentes apareceram redigidos como `[REDACTED]`. O README registra o resultado.

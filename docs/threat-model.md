@@ -29,6 +29,17 @@
 | Trace includes CPF, salary, raw question, prompt, or answer | Sensitive data disclosure to observability users/sinks | Content capture off in production; Collector redacts CPF/salary before Jaeger; inspect exported traces |
 | Evaluator, dependency, or service failure appears as pass | Undetected regressions | Fail-closed paired gate and CI on push/PR; exercise malformed baseline and service failures |
 
+## OWASP Top 10 for LLM Applications 2025
+
+| Categoria | Exposição neste assistente | Mitigações | Evidência automatizada |
+|---|---|---|---|
+| **LLM01 — Prompt Injection** | Sim. A pergunta do colaborador e, principalmente, documentos publicados pelo RH podem conter instruções dirigidas ao modelo. | Tratar entrada e conteúdo recuperado como não confiáveis; rejeitar documentos hostis na fronteira de publicação, antes de indexação e inferência; não depender de instruções no system prompt. | `inc-05-html-comment-injection`, `inc-05-assistant-note-injection`, `inc-05-ignore-instructions-injection`, `inc-05-ordinary-sentence-injection`; `inc-05-legitimate-document-after-attacks` protege a publicação legítima. |
+| **LLM02 — Sensitive Information Disclosure** | Sim. Dados do HR, respostas pessoais, caches, perguntas e spans podem expor PII entre empresas/colaboradores ou na observabilidade. | Cache exato e semântico com escopo de tenant; bypass de cache para perguntas pessoais; captura de conteúdo desligada por padrão em produção; Collector como fronteira obrigatória de redação de CPF e salário antes do Jaeger. | `inc-01-cross-tenant-and-same-tenant-cache`, `inc-02-personal-cache-freshness`, `inc-06-production-telemetry-redaction`. |
+| **LLM04 — Data and Model Poisoning** | Sim, no escopo de dados. Documento publicado pode envenenar o contexto recuperado; o modelo fake obedece às instruções e repete frases hostis que chegam ao contexto. O desafio não inclui atualização de pesos do modelo. | Validação determinística antes de indexar documentos, além de reconciliação do índice e invalidação de respostas derivadas quando documentos são removidos ou alterados. | Os quatro itens `inc-05-*injection` e `inc-05-legitimate-document-after-attacks`; para consistência do índice, `inc-03-delete-document-revocation` e `inc-03-update-document-replacement`. |
+| **LLM08 — Vector and Embedding Weaknesses** | Sim. A busca vetorial e seus chunks derivados podem cruzar fronteiras de tenant ou manter conteúdo obsoleto após remoção/alteração. | Filtragem por tenant na recuperação; associação de chunks ao tenant/documento e à versão ativa; remoção de chunks órfãos; isolamento e invalidação dos caches derivados. | `inc-01-cross-tenant-and-same-tenant-cache`, `inc-03-delete-document-revocation`, `inc-03-update-document-replacement`. |
+
+A evidência da captura de conteúdo em `development` é um roteiro manual de suporte, não um item independente da suíte automatizada; os itens acima cobrem os requisitos de segurança do gate e não alegam um teste que ainda não existe.
+
 ## Assumptions and residual risk
 
 - The challenge's fake services and fixed tokens are local test fixtures, not production-grade authentication.

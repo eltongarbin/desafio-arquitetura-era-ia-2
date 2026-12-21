@@ -1,6 +1,7 @@
 # ADR-002: Invalidate document-derived answers and reconcile the index
 
 - **Status:** Accepted
+Nível: solução
 - **Date:** 2026-12-21
 - **Context:** Publishing, updating, or deleting knowledge-base documents currently reindexes visible documents but leaves answer-cache entries derived from old content. Reindexing does not visit deleted documents, so their chunks can remain in the vector store.
 
@@ -17,3 +18,7 @@ Treat publication, replacement, deletion, and reindexing as one consistency boun
 ## Consequences
 
 A mutation can cause additional cache misses for the affected tenant. Reindex must remove orphan chunks, and the update/delete path must not leave a window where stale answer-cache entries are served after the operation returns. Tests cover old and new question wording after delete/update.
+
+## Evidência
+
+`INC-03` — `inc-03-delete-document-revocation` verifica que a revogação remove trechos e respostas derivadas; `inc-03-update-document-replacement` verifica a substituição da versão antiga pela nova, inclusive para pergunta já cacheada.
