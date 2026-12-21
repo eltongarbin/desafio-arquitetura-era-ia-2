@@ -1,0 +1,41 @@
+name: Assistant quality gate
+
+on:
+  push:
+    branches:
+      - '**'
+    tags:
+      - v1-baseline
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  paired-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Start clean evaluation stack
+        run: docker compose down -v --remove-orphans && docker compose up -d --build --wait
+
+      - name: Run paired quality gate
+        run: python -I evals/run.py --gate --report "$RUNNER_TEMP/quality-gate-report.json"
+
+      - name: Show service logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop evaluation stack
+        if: always()
+        run: docker compose down -v --remove-orphans
