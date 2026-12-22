@@ -1,0 +1,159 @@
+app/assistant/db.py
+  s_d442214723888c::t_e84e7934502ece 20-24
+docs/incidents/INC-02.md
+  s_7b001bbd354c9d::t_4e925249c8a3eb 8-9,11,13-19,22
+  s_7b001bbd354c9d::t_035c557920ae19 12
+app/assistant/config.py
+  s_0141a6f0af9ae3::t_c02bc42ee2794d 3
+  s_0141a6f0af9ae3::t_f52913ea3908ec 22-23
+docs/incidents/INC-03.md
+  s_7b001bbd354c9d::t_549a20216c2092 8,11-24,26-35
+  s_7b001bbd354c9d::t_47111b9a79a9e2 25
+docs/adr/ADR-006-paired-quality-gate.md
+  s_d8f2d386f62191::t_5a3db2ec295f75 16
+  s_d8f2d386f62191::t_f71c5adf016ad7 10
+  s_d8f2d386f62191::t_67d4a5d7ade14e 20
+docs/incidents/INC-06.md
+  s_bdd43bc636c422::t_bf3516f809375a 6,8,11,14-15,18,20,24
+docs/incidents/INC-05.md
+  s_bdd43bc636c422::t_88e3b828f662f7 8,11,14
+docs/incidents/INC-01.md
+  s_7b001bbd354c9d::t_6b872fe4083cee 8
+compose.yaml
+  s_0141a6f0af9ae3::t_f00dec93fa1135 52
+README.md
+  s_d8f2d386f62191::t_7736a2fc10503b 123
+  s_d8f2d386f62191::t_d5fc5ca10a4fa3 116
+  s_0141a6f0af9ae3::t_8fd9dbe57b0a2f 33-35,41-44
+  s_d8f2d386f62191::t_095f2a3f9d6f99 86
+  s_d8f2d386f62191::t_7dcfb7740e2fba 97-110
+  s_0141a6f0af9ae3::t_e05846f2bd47a7 45,72-78
+  s_d8f2d386f62191::t_9882a0b25509a4 112,114,118,120-121
+  s_bdd43bc636c422::t_b6e5ce18cc8dda 134
+  s_d8f2d386f62191::t_b7844379e5cc82 64
+  s_d8f2d386f62191::t_a45dc9e5f2ed9f 9
+  s_0141a6f0af9ae3::t_8c09fb9e83fbcf 46
+docs/threat-model.md
+  s_bdd43bc636c422::t_8f7ffeb73ae5f7 32-34
+  s_0141a6f0af9ae3::t_8f2f14d2595d56 29-30
+  s_0141a6f0af9ae3::t_723fe2b298ffaa 39
+  s_0141a6f0af9ae3::t_d43674c5772a77 43
+app/assistant/main.py
+  s_0141a6f0af9ae3::t_b8068c88b4b7a4 134-136
+  s_0141a6f0af9ae3::t_f3fa697ff8060c 6
+  s_0141a6f0af9ae3::t_2c29c44dc8d234 79-80,84,86
+app/assistant/knowledge.py
+  s_d442214723888c::t_436b5e22524917 140,143-144,147-178
+evals/run.py
+  s_0141a6f0af9ae3::t_f69e918f9d65e7 780,784-790
+  s_0141a6f0af9ae3::t_791c04e24d6c59 1136-1138,1140,1144,1150-1154
+  s_bdd43bc636c422::t_3051a285d80597 553-562,571-577,580
+  s_d8f2d386f62191::t_38008ee03435af 116-164
+  s_d8f2d386f62191::t_e5e0a5785a1434 30
+  s_0141a6f0af9ae3::t_752f91c8c8ed6d 185,199-207
+  s_0141a6f0af9ae3::t_6e0ed7f1c08eeb 326-338,344-354,356-373
+  s_bdd43bc636c422::t_5e28253ecc96f1 684,739
+  s_d8f2d386f62191::t_de1b968f082b6c 919-1078,1082-1083,1086
+  s_d8f2d386f62191::t_9f0b4ed93db9f1 95
+  s_0141a6f0af9ae3::t_f1ab0b3a5428ba 16
+  s_d8f2d386f62191::t_9a000e7864fced 238
+  s_d8f2d386f62191::t_648ccc42b00406 462,476-480
+  s_0141a6f0af9ae3::t_76488d68952a70 751
+  s_d8f2d386f62191::t_25504274777cc2 639-646
+  s_d8f2d386f62191::t_9583529a4b0d61 341
+  s_d8f2d386f62191::t_43d020c41b6e92 1176-1183
+  s_d8f2d386f62191::t_1f1c3237e8e254 97-98,100-102,104-106
+  s_d8f2d386f62191::t_734519b73e5cbe 186-198,214-228
+  s_bdd43bc636c422::t_51a0df1a386746 521-522,527,530-531
+  s_d8f2d386f62191::t_0215a9a5408cbf 436
+  s_0141a6f0af9ae3::t_05d5f5b5929c7c 263-272,274,280,282-292
+  s_0141a6f0af9ae3::t_a3a4bdc8986ec7 90-91
+  s_d8f2d386f62191::t_ae8e3833e314d2 445,448-454,459-460
+  s_d8f2d386f62191::t_fbad3ca0c34879 599-638,647,662-678
+  s_d8f2d386f62191::t_107d66638a97be 648-653,658-661
+  s_0141a6f0af9ae3::t_813dbc939aa013 81
+  s_d8f2d386f62191::t_0e5f3812abaad8 1126-1130
+  s_0141a6f0af9ae3::t_05fbf32c276d98 1185
+  s_d8f2d386f62191::t_57530a32bbdfde 45-57,60
+  s_0141a6f0af9ae3::t_5a194ff76d4958 568
+  s_d8f2d386f62191::t_9e14a001d0d8f7 496-509
+  s_d8f2d386f62191::t_3d64605fb3189c 58-59,61-73
+  s_d8f2d386f62191::t_a6dc4adf35b0cd 113
+  s_d8f2d386f62191::t_12c61ca7754b43 12
+  s_0141a6f0af9ae3::t_5b17d992ea97c9 18
+  s_d8f2d386f62191::t_f28284448c3fc6 82
+  s_d8f2d386f62191::t_9c77a3976314a0 391
+  s_d8f2d386f62191::t_1ae7f82c81ea30 446-447,461
+  s_d8f2d386f62191::t_7861a5550dfd67 355
+  s_0141a6f0af9ae3::t_d616f4a7d7ef2d 484,492-494,511-515,517,524,526,528-529,532,534
+  s_d8f2d386f62191::t_8dba021d9df429 808-887,895-898,900-905,911-915
+  s_bdd43bc636c422::t_a0692cba5d1ed7 495
+  s_bdd43bc636c422::t_4c841f69294c49 273,275-279,281
+  s_0141a6f0af9ae3::t_ddbc655d8617c6 378-390,392-397,399-407,411-416,418-425,428-429,431-435,437-439,442
+  s_bdd43bc636c422::t_2836e3680bbe70 699-708,710-722
+  s_d8f2d386f62191::t_391073c0606f9b 398
+  s_0141a6f0af9ae3::t_ce78b5ce126887 537-540,543-544,547-551,563-567,569-570,578-579,592-596,680-681,685-698,709,724-738,740-750,752-767
+  s_d8f2d386f62191::t_ba7ca5a91d1d13 430
+  s_d8f2d386f62191::t_f624484d54e0c0 114-115
+  s_0141a6f0af9ae3::t_b79175e3aa65e0 535-536
+  s_0141a6f0af9ae3::t_51fa9efbefc233 791-792
+  s_d8f2d386f62191::t_4ea41ad3cd9376 443-444,552,679,682-683
+.gitignore
+  s_b5dd5eb609d673::t_50a83062984474 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "24c24e1ef69be0e7b35ff4e51f8c3f6c92b4809a",
+  "prompts": {},
+  "sessions": {
+    "s_0141a6f0af9ae3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2234e305-b988-4dd3-b9d9-d1eccdb983af",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_7b001bbd354c9d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b85dda88-96c2-44e4-aa76-ec5d242d04bd",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_b5dd5eb609d673": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "efbd9104-664a-46b8-b901-401714e1f9ba",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_bdd43bc636c422": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "52aca236-5da8-4ced-9c7d-d0760b29788f",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_d442214723888c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8d9270e-51ec-4239-8da4-93cae1604bc1",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    },
+    "s_d8f2d386f62191": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "501e103a-e947-4ed6-acff-431066c2e3c6",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    }
+  }
+}
