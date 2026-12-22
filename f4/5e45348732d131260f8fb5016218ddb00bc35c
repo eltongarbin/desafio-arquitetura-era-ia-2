@@ -1,0 +1,41 @@
+docs/incidents/INC-02.md
+  s_6bfdaf15341295::t_043eb6d27fbb28 20
+  s_6bfdaf15341295::t_3a24163b315793 8,15-17,22-24,26-28,30-32,42,44,46,48-54
+  s_6bfdaf15341295::t_542d6b108eba6c 13,18,21,25,29
+docs/incidents/INC-04.md
+  s_6bfdaf15341295::t_b45c22013581c6 18,20,22,24-28
+docs/incidents/INC-05.md
+  s_6bfdaf15341295::t_46c90931639cf3 16,18,20,22-26
+  s_6bfdaf15341295::t_33a5345a749631 14
+README.md
+  s_6bfdaf15341295::t_0168bcfc52dbe6 33
+  s_6bfdaf15341295::t_a4e78345e14beb 116,120-121
+docs/incidents/INC-01.md
+  s_6bfdaf15341295::t_2eb4c52ca54616 17,19,21,23-27
+  s_6bfdaf15341295::t_646b73b7e6fc90 8
+docs/incidents/INC-03.md
+  s_6bfdaf15341295::t_bd32f40a3428ac 8,13-14,16,18-23,25-26,28-31,36-37,47,50-59,62-65,67-70,73-74,84-88,90,92,94
+  s_6bfdaf15341295::t_e907f66d1d634b 38-46,48
+  s_6bfdaf15341295::t_5e0c451c0b72c3 12
+  s_6bfdaf15341295::t_a9fc2f216d3bb9 24,66
+  s_6bfdaf15341295::t_80cf407a50e555 49
+.github/workflows/quality-gate.yml
+  s_6bfdaf15341295::t_249aa7d833b94c 50-53
+  s_6bfdaf15341295::t_516274b83e7258 38-49,54-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f45e45348732d131260f8fb5016218ddb00bc35c",
+  "prompts": {},
+  "sessions": {
+    "s_6bfdaf15341295": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "79f2951c-21a9-4b05-8b1a-3a422ed3a2b9",
+        "model": "unknown"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    }
+  }
+}
