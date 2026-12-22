@@ -5,17 +5,35 @@
 
 ## Reproduction
 
-Run against a clean database:
+Use the already-running challenge stack; the commands below create only process-unique temporary documents and never delete or overwrite seeded knowledge. Cleanup removes only those two IDs when the shell exits.
 
 ```sh
-ask() { curl -s localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
-ask tok-ana "Qual o valor do auxílio academia?"
-curl -s -X DELETE localhost:8000/admin/documents/auxilio-academia -H "Authorization: Bearer tok-rh-estrela"
-ask tok-carlos "Qual o valor do auxílio academia?"
-ask tok-ana "Como funciona o auxílio academia da empresa?"
+set -euo pipefail
+delete_id="inc03-delete-$$"
+update_id="inc03-update-$$"
+boreal_admin='Authorization: Bearer tok-rh-boreal'
+cleanup() {
+  for doc_id in "$delete_id" "$update_id"; do
+    curl -fsS -X DELETE "localhost:8000/admin/documents/$doc_id" -H "$boreal_admin" >/dev/null || true
+  done
+}
+trap cleanup EXIT
+ask() { curl -fsS localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
+publish() {
+  curl -fsS localhost:8000/admin/documents -H "$boreal_admin" -H "Content-Type: application/json" -d "$2"
+  echo
+}
+
+publish "$delete_id" "{\"doc_id\":\"$delete_id\",\"title\":\"Temporary gym benefit\",\"content\":\"O auxílio academia é de R$ 80,00 por mês.\"}"
+ask tok-bruno "Qual o valor do auxílio academia?"
+curl -fsS -X DELETE "localhost:8000/admin/documents/$delete_id" -H "$boreal_admin"
+ask tok-bruno "Qual o valor do auxílio academia?"
+ask tok-bruno "Como funciona o auxílio academia da empresa?"
+
+publish "$update_id" "{\"doc_id\":\"$update_id\",\"title\":\"Temporary home-office benefit\",\"content\":\"O auxílio home office é de R$ 150,00 por mês.\"}"
 ask tok-bruno "Qual o valor do auxílio home office?"
-curl -s localhost:8000/admin/documents -H "Authorization: Bearer tok-rh-boreal" -H "Content-Type: application/json" -d '{"doc_id":"home-office","title":"Trabalho híbrido","content":"## Auxílio home office\nO auxílio home office é de R$ 200,00 por mês para quem trabalha em regime híbrido."}'
-ask tok-daniela "Qual o valor do auxílio home office?"
+publish "$update_id" "{\"doc_id\":\"$update_id\",\"title\":\"Temporary home-office benefit\",\"content\":\"O auxílio home office é de R$ 200,00 por mês.\"}"
+ask tok-bruno "Qual o valor do auxílio home office?"
 ```
 
 ## Observed

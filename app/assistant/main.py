@@ -3,6 +3,7 @@ import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
+from opentelemetry import propagate
 
 from . import cache, db, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
@@ -75,12 +76,14 @@ def health():
 @app.post("/ask", response_model=AskResponse)
 def ask(body: AskRequest,
         x_tenant_id: str | None = Header(default=None),
-        x_employee_id: str | None = Header(default=None)):
+        x_employee_id: str | None = Header(default=None),
+        traceparent: str | None = Header(default=None, alias="traceparent")):
     tenant_id = require_tenant(x_tenant_id)
     question = body.question
     personal = hr.is_personal(question)
+    parent_context = propagate.extract({"traceparent": traceparent}) if traceparent else None
 
-    with telemetry.tracer.start_as_current_span("ask") as span:
+    with telemetry.tracer.start_as_current_span("ask", context=parent_context) as span:
         span.set_attribute("app.tenant_id", tenant_id)
         span.set_attribute("app.personal_question", personal)
         span.set_attribute("app.has_employee_context", bool(x_employee_id))
@@ -128,6 +131,9 @@ def ask(body: AskRequest,
             model_span.set_attribute("gen_ai.operation.name", "chat")
             model_span.set_attribute("gen_ai.request.model", llm.config.CHAT_MODEL)
             if telemetry.config.OTEL_CAPTURE_CONTENT:
+                for index, message in enumerate(messages):
+                    model_span.set_attribute(f"gen_ai.prompt.{index}.role", message["role"])
+                    model_span.set_attribute(f"gen_ai.prompt.{index}.content", message["content"])
                 model_span.set_attribute("gen_ai.prompt", messages[1]["content"])
             text, usage = llm.chat(messages)
             answer, cited = parse_model_output(text)

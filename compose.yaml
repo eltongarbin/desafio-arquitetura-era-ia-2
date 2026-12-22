@@ -49,6 +49,7 @@ services:
         required: false
     environment:
       APP_ENV: ${APP_ENV:-production}
+      OTEL_CAPTURE_CONTENT: ${OTEL_CAPTURE_CONTENT:-false}
       DATABASE_URL: postgresql://vereda:vereda@postgres:5432/vereda
       OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
     healthcheck:

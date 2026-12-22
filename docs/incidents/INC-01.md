@@ -5,7 +5,7 @@
 
 ## Reproduction
 
-Start from a clean Compose database, then query the identical benefit question as the two companies and repeat it as another employee of Estrela:
+Use a running challenge stack with the standard synthetic fixtures. This reproduction is read-only and does not require resetting or deleting database volumes; query the identical benefit question as the two companies and repeat it as another employee of Estrela:
 
 ```sh
 ask() { curl -s localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }

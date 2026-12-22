@@ -3,22 +3,22 @@
 **Evaluation:** `inc-06-production-telemetry-redaction`  
 **Decision:** [ADR-005 — Collector-mediated telemetry and redaction](../adr/ADR-005-telemetry-redaction.md)
 
-## Reproduction
+## Reproduction and current verification
 
-With `APP_ENV=production`, ask a personal question and search Jaeger for the challenge CPF/salary patterns and prompt text:
+The counts below describe the historical, pre-remediation reproduction. The current production check is an isolated, trace-correlated evaluator run against the local production-configured stack:
 
 ```sh
-ask() { curl -s localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
-ask tok-ana "Quantos dias de férias eu tenho?"
-curl -s "localhost:16686/api/traces?service=vereda-assistant&limit=500"
+python3 -I evals/run.py --telemetry-only production --report /tmp/vereda-telemetry-production.json
 ```
+
+The evaluator sends one personal question with a unique `traceparent`, waits for the complete correlated trace, and inspects only that trace. It does not retrieve a broad Jaeger trace listing or write question, answer, or trace bodies into its report.
 
 The original reproduction found 18 traces, one CPF-pattern hit, 12 salary-pattern hits, and question/prompt content. Sensitive values are intentionally not copied into this report.
 
-## Cause
+## Historical cause and current controls
 
-`app/assistant/main.py:56-59` stores the raw question on the root span; `main.py:90-93` stores prompt and answer content on the model path. The personal context includes CPF and salary (`app/assistant/prompt.py:71-79`). `app/assistant/telemetry.py:12-18` exports OTLP directly to the configured Jaeger endpoint with no redaction processor or Collector boundary, while `app/assistant/config.py:19-20` defaults the exporter endpoint to Jaeger.
+Before remediation, the application exported content-bearing spans directly to Jaeger without a redaction boundary. Personal context can include CPF and salary. The current architecture routes application OTLP only through the OpenTelemetry Collector; `otel/collector.yaml` redacts CPF/salary patterns from span attributes and events before export, and production content capture is disabled by default. See [ADR-005](../adr/ADR-005-telemetry-redaction.md) for the decision and current boundary.
 
 ## Coverage
 
-`inc-06-production-telemetry-redaction` makes a model-backed personal question in production mode and checks the exported traces for the question, prompt markers, CPF patterns, and challenge salary values. It also checks root tenant/origin attributes, cache/retrieval/model spans, and required GenAI usage attributes.
+`inc-06-production-telemetry-redaction` verifies that the correlated trace contains the personal request path (`ask`, `hr.employee_lookup`, `embedding`, `retrieval.search`, and `model.answer`), that the root span records tenant/origin/personal-context metadata with content capture disabled, and that the model span has its required GenAI model/usage attributes. It confirms the personal path bypasses cache spans, and checks the trace for CPF/salary patterns, the probe question, prompt markers, and question/prompt/completion attributes. It records only sanitized evaluation results.

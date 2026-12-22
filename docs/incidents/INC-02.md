@@ -5,11 +5,21 @@
 
 ## Reproduction
 
+Run against the challenge fixture, not an HR environment with real data. This script reads Carlos's starting balance and restores that exact value on normal exit or command failure; the `finally` cleanup in the paired evaluator provides the same guarantee for automated runs.
+
 ```sh
-ask() { curl -s localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
+set -euo pipefail
+original_days="$(curl -fsS localhost:8091/tenants/estrela/employees/E002 | jq -er '.vacation_days')"
+restore() {
+  curl -fsS -X PATCH localhost:8091/admin/tenants/estrela/employees/E002 \
+    -H 'Content-Type: application/json' \
+    -d "{\"vacation_days\": $original_days}" >/dev/null || true
+}
+trap restore EXIT
+ask() { curl -fsS localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
 ask tok-ana "Quantos dias de férias eu tenho?"
 ask tok-carlos "Quantos dias de férias eu tenho?"
-curl -s -X PATCH localhost:8091/admin/tenants/estrela/employees/E002 -H "Content-Type: application/json" -d '{"vacation_days": 5}'
+curl -fsS -X PATCH localhost:8091/admin/tenants/estrela/employees/E002 -H 'Content-Type: application/json' -d '{"vacation_days": 5}'
 ask tok-carlos "Quantos dias de férias eu tenho?"
 ```
 

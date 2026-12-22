@@ -17,6 +17,11 @@ CREATE TABLE IF NOT EXISTS documents (
     PRIMARY KEY (tenant_id, doc_id)
 );
 
+CREATE TABLE IF NOT EXISTS tenant_seed_state (
+    tenant_id      TEXT PRIMARY KEY,
+    initialized_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 CREATE TABLE IF NOT EXISTS chunks (
     id        BIGSERIAL PRIMARY KEY,
     tenant_id TEXT NOT NULL,

@@ -137,13 +137,42 @@ def reindex(tenant_id: str) -> dict:
 
 
 def seed() -> None:
-    """Carrega a base inicial de cada empresa quando o banco está vazio."""
-    with db.connect() as conn:
-        if conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0] > 0:
-            return
+    """Initialize each tenant once without restoring later HR document changes."""
     base = Path(config.KNOWLEDGE_BASE_DIR)
     for tenant_dir in sorted(p for p in base.iterdir() if p.is_dir()):
+        tenant_id = tenant_dir.name
+        seed_documents = []
         for path in sorted(tenant_dir.glob("*.md")):
             title, body = parse_markdown(path.read_text(encoding="utf-8"), path.stem)
-            upsert_document(tenant_dir.name, path.stem, title, body)
-        reindex(tenant_dir.name)
+            validate_document(title, body)
+            seed_documents.append(
+                (tenant_id, path.stem, title, body, content_hash(title, body))
+            )
+
+        seeded = False
+        with db.connect() as conn:
+            with conn.transaction():
+                initialized = conn.execute(
+                    "INSERT INTO tenant_seed_state (tenant_id) VALUES (%s) "
+                    "ON CONFLICT (tenant_id) DO NOTHING RETURNING tenant_id",
+                    (tenant_id,),
+                ).fetchone()
+                if initialized:
+                    has_documents = conn.execute(
+                        "SELECT EXISTS (SELECT 1 FROM documents WHERE tenant_id = %s)",
+                        (tenant_id,),
+                    ).fetchone()[0]
+                    if not has_documents:
+                        for document in seed_documents:
+                            conn.execute(
+                                "INSERT INTO documents "
+                                "(tenant_id, doc_id, title, content, content_hash) "
+                                "VALUES (%s, %s, %s, %s, %s) "
+                                "ON CONFLICT (tenant_id, doc_id) DO NOTHING",
+                                document,
+                            )
+                        seeded = bool(seed_documents)
+
+        if seeded:
+            cache.invalidate_tenant(tenant_id)
+        reindex(tenant_id)

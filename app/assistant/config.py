@@ -1,6 +1,6 @@
 import os
 
-APP_ENV = os.environ.get("APP_ENV", "production")
+APP_ENV = os.environ.get("APP_ENV", "production").strip().lower()
 
 PROVIDER_BASE_URL = os.environ.get("PROVIDER_BASE_URL", "http://provider-fake:8090/openai/v1")
 PROVIDER_API_KEY = os.environ.get("FAKE_OPENAI_KEY", "")
@@ -19,6 +19,8 @@ CHUNK_MAX_CHARS = 1200
 OTEL_SERVICE_NAME = os.environ.get("OTEL_SERVICE_NAME", "vereda-assistant")
 OTEL_EXPORTER_OTLP_ENDPOINT = os.environ.get("OTEL_EXPORTER_OTLP_ENDPOINT", "http://otel-collector:4318")
 OTEL_CAPTURE_CONTENT = os.environ.get("OTEL_CAPTURE_CONTENT", "false").strip().lower() in {"1", "true", "yes", "on"}
+if OTEL_CAPTURE_CONTENT and APP_ENV != "development":
+    raise RuntimeError("OTEL_CAPTURE_CONTENT can only be enabled when APP_ENV=development")
 
 TENANT_NAMES = {
     "estrela": "Padaria Estrela",

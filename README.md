@@ -6,7 +6,7 @@ Solução do desafio de arquitetura para um assistente de RH com API FastAPI, se
 
 A solução trata as seis classes de incidente: isolamento e reutilização segura de cache; atualização de dados pessoais; revogação/substituição de documentos; cache de prefixo do provedor; conteúdo hostil em documentos; e PII em telemetria. O contrato de `/ask` e os valores de `origin` (`exact_cache`, `semantic_cache`, `model`) permanecem compatíveis.
 
-## Executar localmente
+## Como rodar
 
 Requisitos: Docker Compose v2 e Python 3.12 ou posterior.
 
@@ -30,10 +30,18 @@ Endpoints locais:
 - Provider fake: <http://localhost:8090>
 - Jaeger: <http://localhost:16686>
 
-A suíte pressupõe os serviços em execução e uma base limpa. Para executar os casos determinísticos e gravar um relatório sanitizado fora do repositório:
+A suíte pressupõe os serviços em execução e as fixtures de avaliação conhecidas, mas não exige uma limpeza global da base. O caso de HR valida o saldo inicial esperado antes de mutar e restaura o valor exato em `finally`; os casos documentais criam IDs temporários exclusivos e removem somente os documentos criados pela própria execução. Se o saldo de HR divergir do baseline, a avaliação falha antes da mutação: investigue e restaure a fixture documentada manualmente, sem resetar volumes ou sobrescrever estado desconhecido. Uma interrupção forçada pode deixar uma fixture temporária; a suíte não faz limpeza global.
+
+Para executar os casos determinísticos e gravar um relatório sanitizado fora do repositório:
 
 ```bash
 python3 -I evals/run.py --report /tmp/vereda-evaluations.json
+```
+
+A verificação de telemetria de produção também pode ser executada isoladamente, sem rodar a suíte completa:
+
+```bash
+python3 -I evals/run.py --telemetry-only production --report /tmp/vereda-telemetry-production.json
 ```
 
 Para comparar com o baseline pré-correção e falhar em qualquer regressão ou erro de avaliação:
@@ -53,7 +61,7 @@ O gate roda primeiro os 11 casos originais de `evals/golden.jsonl`, na ordem ori
 docker compose down -v --remove-orphans
 ```
 
-## Captura de conteúdo em desenvolvimento
+### Captura de conteúdo em desenvolvimento
 
 A captura de conteúdo é desligada por padrão. Para um diagnóstico local explícito, reinicie a aplicação em modo de desenvolvimento e habilite a captura:
 
@@ -61,7 +69,13 @@ A captura de conteúdo é desligada por padrão. Para um diagnóstico local expl
 APP_ENV=development OTEL_CAPTURE_CONTENT=true docker compose up -d --build --wait
 ```
 
-Use apenas dados sintéticos. Nesse modo, spans da aplicação podem incluir conteúdo de teste; o Collector continua sendo o único caminho para Jaeger e redige CPF e salário antes da exportação. A suíte `inc-06-production-telemetry-redaction` verifica o modo de produção com captura desligada. Também foi feita uma verificação manual em um stack Compose isolado no modo `development`: uma chamada sintética a `/ask` retornou HTTP 200, o marcador não sensível da pergunta ficou visível no Jaeger, os sentinelas sintéticos de CPF e salário não apareceram e os atributos correspondentes foram redigidos (`[REDACTED]`). Em conjunto, as verificações confirmam que o conteúdo de teste só é capturado com a opção explicitamente habilitada e que CPF/salário continuam redigidos. Não habilite captura de conteúdo em produção.
+Use apenas dados sintéticos. Nesse modo, spans da aplicação podem incluir conteúdo de teste; o Collector continua sendo o único caminho para Jaeger e redige padrões de CPF/salário em atributos e eventos antes da exportação. A suíte normal verifica produção com captura desligada (`inc-06-production-telemetry-redaction`). Para validar a captura de desenvolvimento separadamente, com a stack já configurada em `development`, execute:
+
+```bash
+python3 -I evals/run.py --telemetry-only development --report /tmp/vereda-telemetry-development.json
+```
+
+A verificação gera uma pergunta sintética, propaga um `traceparent` próprio e consulta somente o trace correlacionado no Jaeger. Ela confirma os papéis e conteúdos `system`/`user`, o timestamp na mensagem real do usuário e que sentinelas de CPF/salário foram redigidos; o relatório mantém apenas resultados agregados, sem mensagens ou corpos de trace. A verificação de desenvolvimento é independente do gate e não faz parte da invocação legada de `v1-baseline`. A evidência manual histórica também confirmou a redação em um stack de desenvolvimento isolado. Não habilite captura de conteúdo em produção.
 
 Para retornar ao padrão seguro:
 
@@ -69,7 +83,7 @@ Para retornar ao padrão seguro:
 APP_ENV=production OTEL_CAPTURE_CONTENT=false docker compose up -d --build --wait
 ```
 
-## Incidentes e regressões
+## Incidentes
 
 | Incidente | Diagnóstico e correção |
 |---|---|
@@ -80,19 +94,33 @@ APP_ENV=production OTEL_CAPTURE_CONTENT=false docker compose up -d --build --wai
 | [INC-05 — instruções hostis em conhecimento](docs/incidents/INC-05.md) | Rejeita conteúdo hostil na fronteira de publicação, antes da indexação e da inferência; preserva documentos legítimos. |
 | [INC-06 — PII em telemetria](docs/incidents/INC-06.md) | Desativa captura de conteúdo por padrão em produção e redige CPF/salário no Collector antes do Jaeger. |
 
-## Observabilidade e privacidade
+## Observabilidade
 
-O endpoint OTLP da aplicação aponta exclusivamente para `otel-collector`; não existe exportação direta da aplicação para Jaeger. O Collector aplica redação nos atributos e eventos de spans e só então exporta ao Jaeger. A configuração está em [`otel/collector.yaml`](otel/collector.yaml).
+A aplicação exporta traces por OTLP/HTTP somente para `otel-collector`; não há exportação direta ao Jaeger. O Collector aplica a redação configurada em [`otel/collector.yaml`](otel/collector.yaml) sobre atributos de spans e eventos antes de exportar ao Jaeger. O recurso do tracer registra `service.name` e `deployment.environment.name`.
 
-Os spans preservam contexto operacional sem conteúdo de pergunta/resposta em produção: `app.tenant_id`, `app.origin`, spans filhos de cache, recuperação e chamada do modelo, além de modelo e métricas de uso (`gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens` e `gen_ai.usage.cache_read.input_tokens`). `OTEL_CAPTURE_CONTENT` controla a captura explícita; o padrão de produção é `false`. CPF e salário devem permanecer redigidos no Jaeger também quando a captura é habilitada para diagnóstico local.
+| Etapa / span | Atributos registrados |
+|---|---|
+| `ask` (raiz) | `app.tenant_id`, `app.personal_question`, `app.has_employee_context`, `app.content_capture.enabled`; ao concluir, `app.origin` (`exact_cache`, `semantic_cache` ou `model`); em hit semântico, `app.semantic_similarity`. |
+| `cache.exact`, `cache.semantic` | `app.cache.hit`; esses spans não são criados para perguntas pessoais, que ignoram os caches. |
+| `embedding` | `gen_ai.operation.name` (`embeddings`), `gen_ai.request.model`. Não ocorre após hit exato. |
+| `hr.employee_lookup` | `app.hr.employee_found`; aparece em pergunta pessoal com `X-Employee-ID`. |
+| `retrieval.search` | `app.retrieval.result_count`. |
+| `model.answer` | `gen_ai.operation.name` (`chat`), `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.cache_read.input_tokens` e `app.total_tokens`. |
 
-## CI e evidências do gate
+A captura de conteúdo fica desativada por padrão (`OTEL_CAPTURE_CONTENT=false`) e a configuração falha ao iniciar se for habilitada fora de `APP_ENV=development`. Quando habilitada para diagnóstico local com dados sintéticos, `ask` pode registrar `app.question` e `app.employee_id`; `model.answer` pode registrar papéis/conteúdo dos prompts (`gen_ai.prompt.{i}.role`, `gen_ai.prompt.{i}.content`, `gen_ai.prompt`) e `gen_ai.completion`. Esses atributos só chegam ao Jaeger depois do Collector. O processor `transform/redact` substitui padrões de CPF e valores de salário em atributos e eventos; essa proteção é limitada aos padrões configurados e não é uma detecção completa de PII. Se a transformação falhar, `error_mode: propagate` rejeita o lote em vez de exportá-lo sem redação.
 
-O workflow está em [`.github/workflows/quality-gate.yml`](.github/workflows/quality-gate.yml) e valida pushes e pull requests. O baseline registrado em `v1-baseline` representa o estado pré-correção e deve falhar nos casos de incidente; a versão corrigida deve passar sem regressões.
+## Gate e CI
 
-**Links de execuções verificadas:** ainda não publicados. Não há neste README URLs de runs do GitHub Actions até que as execuções real e verificavelmente falhas no baseline e aprovadas na versão corrigida estejam disponíveis.
+O gate roda primeiro os 11 casos originais de `evals/golden.jsonl`, na ordem original, e depois os casos de `evals/incidents.jsonl`. Todos os casos de incidente/ataque e novos casos devem passar; o gate falha fechado em erro de serviço/avaliador, caso obrigatório ausente ou regressão de caso que passava no baseline. `evals/baselines/v1-baseline.json` é o relatório sanitizado do estado pré-correção usado para comparação; a tag Git `v1-baseline` identifica o commit corrigido e deve passar o gate, assim como `main`.
 
-## ADRs
+O relatório inclui `schema_version`, resultados por caso e `summary`; no modo `--gate`, `gate_failures` e `gate_passed` ficam no nível raiz. Registra IDs, status, fontes/origens, métricas de tokens e verificações agregadas de traces. Não inclui perguntas, respostas nem corpos de traces. O workflow em [`.github/workflows/quality-gate.yml`](.github/workflows/quality-gate.yml) valida pushes, pull requests e a tag `v1-baseline`, inicia um stack limpo no runner, executa o gate e publica o relatório sanitizado como artefato por 14 dias.
+
+**Execuções verificadas do GitHub Actions:**
+
+- `main`: link será inserido após a execução bem-sucedida e a conferência do SHA.
+- `v1-baseline`: link será inserido após a execução bem-sucedida e a conferência do SHA.
+
+## Mapa de decisões
 
 | ADR | Nível | Decisão |
 |---|---|---|
@@ -103,4 +131,4 @@ O workflow está em [`.github/workflows/quality-gate.yml`](.github/workflows/qua
 | [ADR-005 — redação de telemetria](docs/adr/ADR-005-telemetry-redaction.md) | solução | Exportar via Collector, redigir PII e desativar captura por padrão em produção. |
 | [ADR-006 — gate pareado](docs/adr/ADR-006-paired-quality-gate.md) | solução | Comparar casos sanitizados pré e pós-correção, falhando fechado. |
 
-O modelo de ameaças, incluindo cobertura do OWASP Top 10 for LLM Applications 2025 para LLM01, LLM02, LLM04 e LLM08, está em [`docs/threat-model.md`](docs/threat-model.md).
+O modelo de ameaças, incluindo a cobertura selecionada (não exaustiva) das categorias OWASP Top 10 for LLM Applications 2025 LLM01, LLM02, LLM04 e LLM08, está em [`docs/threat-model.md`](docs/threat-model.md).
