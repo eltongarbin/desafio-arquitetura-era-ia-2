@@ -30,7 +30,7 @@ Endpoints locais:
 - Provider fake: <http://localhost:8090>
 - Jaeger: <http://localhost:16686>
 
-A suíte pressupõe os serviços em execução e as fixtures de avaliação conhecidas, mas não exige uma limpeza global da base. O caso de HR valida o saldo inicial esperado antes de mutar e restaura o valor exato em `finally`; os casos documentais criam IDs temporários exclusivos e removem somente os documentos criados pela própria execução. Se o saldo de HR divergir do baseline, a avaliação falha antes da mutação: investigue e restaure a fixture documentada manualmente, sem resetar volumes ou sobrescrever estado desconhecido. Uma interrupção forçada pode deixar uma fixture temporária; a suíte não faz limpeza global.
+A suíte pressupõe os serviços em execução e as fixtures de avaliação conhecidas, mas não exige uma limpeza global da base. O caso de HR valida o saldo esperado antes da mutação, captura o valor inicial real, tenta restaurá-lo em `finally` e verifica o saldo com um GET; falha na restauração ou divergência faz a avaliação falhar. Os casos documentais usam IDs UUID e uma checagem prévia de colisão, e tentam limpar os IDs temporários se estiverem presentes. A checagem é pontual, não atômica: como a publicação é um upsert, não é uma garantia de exclusividade em execução concorrente. Se o saldo de HR divergir do baseline, a avaliação falha antes da mutação: investigue e restaure a fixture documentada manualmente, sem resetar volumes ou sobrescrever estado desconhecido. Uma interrupção forçada pode impedir a limpeza; a suíte não faz limpeza global.
 
 Para executar os casos determinísticos e gravar um relatório sanitizado fora do repositório:
 
@@ -113,12 +113,12 @@ A captura de conteúdo fica desativada por padrão (`OTEL_CAPTURE_CONTENT=false`
 
 O gate roda primeiro os 11 casos originais de `evals/golden.jsonl`, na ordem original, e depois os casos de `evals/incidents.jsonl`. Todos os casos de incidente/ataque e novos casos devem passar; o gate falha fechado em erro de serviço/avaliador, caso obrigatório ausente ou regressão de caso que passava no baseline. `evals/baselines/v1-baseline.json` é o relatório sanitizado do estado pré-correção usado para comparação; a tag Git `v1-baseline` identifica o commit corrigido e deve passar o gate, assim como `main`.
 
-O relatório inclui `schema_version`, resultados por caso e `summary`; no modo `--gate`, `gate_failures` e `gate_passed` ficam no nível raiz. Registra IDs, status, fontes/origens, métricas de tokens e verificações agregadas de traces. Não inclui perguntas, respostas nem corpos de traces. O workflow em [`.github/workflows/quality-gate.yml`](.github/workflows/quality-gate.yml) valida pushes, pull requests e a tag `v1-baseline`, inicia um stack limpo no runner, executa o gate e publica o relatório sanitizado como artefato por 14 dias.
+O relatório inclui `schema_version`, resultados por caso e `summary`; no modo `--gate`, `gate_failures` e `gate_passed` ficam no nível raiz. Registra IDs, status, fontes/origens, métricas de tokens e verificações agregadas de traces. Não inclui perguntas, respostas nem corpos de traces. O workflow em [`.github/workflows/quality-gate.yml`](.github/workflows/quality-gate.yml) executa em `push` nas branches e na tag `v1-baseline`, em `pull_request` direcionado a `main`, e também por `workflow_dispatch`. No dispatch, `source_ref` é opcional e aceita branch, tag ou commit; quando vazio, o checkout usa `github.sha`. O workflow inicia um stack limpo no runner, executa o gate e publica o relatório sanitizado como artefato por 14 dias. O resumo de cada nova execução registra o `source_ref` recebido, o SHA do evento e o commit resolvido pelo checkout (`git rev-parse HEAD`).
 
 **Execuções verificadas do GitHub Actions:**
 
-- `main`: [execução do GitHub Actions](https://github.com/eltongarbin/desafio-arquitetura-era-ia-2/actions/runs/51166763366) — SHA `24c24e1ef69be0e7b35ff4e51f8c3f6c92b4809a` (`push`, concluída com sucesso).
-- `v1-baseline`: [execução do GitHub Actions](https://github.com/eltongarbin/desafio-arquitetura-era-ia-2/actions/runs/51170368355) — SHA `24c24e1ef69be0e7b35ff4e51f8c3f6c92b4809a` (`workflow_dispatch`, concluída com sucesso).
+- `main`: [execução do GitHub Actions](https://github.com/eltongarbin/desafio-arquitetura-era-ia-2/actions/runs/51171287482) — SHA `c3121a588341cd7181ccd7e8a6970a5060f363ca` (`push`, concluída com sucesso).
+- Execução manual `workflow_dispatch` registrada junto à validação de `v1-baseline`: [execução do GitHub Actions](https://github.com/eltongarbin/desafio-arquitetura-era-ia-2/actions/runs/51170368355) — SHA do evento `24c24e1ef69be0e7b35ff4e51f8c3f6c92b4809a` (concluída com sucesso). O workflow então não registrava o `source_ref` informado nem o SHA efetivamente obtido pelo checkout; portanto, esse SHA do evento não comprova qual ref foi avaliado.
 
 ## Mapa de decisões
 

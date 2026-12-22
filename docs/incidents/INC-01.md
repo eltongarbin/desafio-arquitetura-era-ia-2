@@ -5,7 +5,7 @@
 
 ## Reproduction
 
-Use a running challenge stack with the standard synthetic fixtures. This reproduction is read-only and does not require resetting or deleting database volumes; query the identical benefit question as the two companies and repeat it as another employee of Estrela:
+Use a running challenge stack with the standard synthetic fixtures. This reproduction does not mutate seeded HR records or documents and does not require resetting or deleting database volumes. It is not strictly read-only: each `/ask` emits telemetry, and a non-personal cache miss can write exact and semantic cache entries that may affect later requests. Query the identical benefit question as the two companies and repeat it as another employee of Estrela:
 
 ```sh
 ask() { curl -s localhost:8000/ask -H "Authorization: Bearer $1" -H "Content-Type: application/json" -d "{\"question\": \"$2\"}"; echo; }
@@ -14,13 +14,17 @@ ask tok-bruno "qual é o valor do vale-refeição?"
 ask tok-carlos "Qual o valor do vale-refeição?"
 ```
 
-## Observed
+## Historical observation (before remediation)
 
-The second company's answer could reuse Estrela's `R$ 35,00` response through the semantic cache, and the exact same question from Carlos could reuse Ana's exact-cache entry. The leak included the source document identifier. This violates tenant isolation; the same-company repeat should still be served from cache.
+Before remediation, the second company's answer could reuse Estrela's `R$ 35,00` response through the semantic cache, and the exact same question from Carlos could reuse Ana's exact-cache entry. The leak included the source document identifier. This violated tenant isolation; a same-company repeat was intended to remain cacheable.
 
-## Cause
+## Historical cause (pre-remediation)
 
-`app/assistant/main.py:61-72` checks exact and semantic caches before tenant-specific retrieval and calls them without a tenant argument. `app/assistant/cache.py:15-23,35-44,47-51` hashes only the normalized question and queries/inserts semantic entries without a tenant predicate. `app/assistant/db.py:31-44` likewise defines cache records without tenant identity.
+At the time of the incident, `app/assistant/main.py:61-72` checked exact and semantic caches before tenant-specific retrieval and called them without a tenant argument. `app/assistant/cache.py:15-23,35-44,47-51` hashed only the normalized question and queried/inserted semantic entries without a tenant predicate. `app/assistant/db.py:31-44` likewise defined cache records without tenant identity.
+
+## Current controls
+
+The current implementation scopes exact and semantic cache entries by tenant while retaining same-tenant reuse. Personal questions bypass cache reads and writes. See [ADR-001](../adr/ADR-001-cache-scope.md) and the paired evaluation `inc-01-cross-tenant-and-same-tenant-cache`.
 
 ## Coverage
 

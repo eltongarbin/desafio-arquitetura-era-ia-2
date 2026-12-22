@@ -35,6 +35,24 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Record evaluated source
+        env:
+          REQUESTED_SOURCE_REF: ${{ github.event.inputs.source_ref || '' }}
+        run: |
+          python - <<'PY'
+          import html
+          import os
+          import subprocess
+
+          requested_ref = os.environ.get("REQUESTED_SOURCE_REF", "") or "(not supplied; checkout falls back to github.sha)"
+          checked_out_sha = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## Evaluated source\n\n")
+              summary.write(f"- Requested `workflow_dispatch` `source_ref`: <code>{html.escape(requested_ref)}</code>\n")
+              summary.write(f"- Event `github.sha`: <code>{html.escape(os.environ['GITHUB_SHA'])}</code>\n")
+              summary.write(f"- Checked-out commit: <code>{html.escape(checked_out_sha)}</code>\n")
+          PY
+
       - name: Configure fake credentials for CI
         run: |
           cat > "$RUNNER_TEMP/compose-ci.yaml" <<'YAML'
