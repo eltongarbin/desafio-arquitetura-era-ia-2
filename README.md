@@ -117,8 +117,8 @@ O relatório inclui `schema_version`, resultados por caso e `summary`; no modo `
 
 **Execuções verificadas do GitHub Actions:**
 
-- `main`: link será inserido após a execução bem-sucedida e a conferência do SHA.
-- `v1-baseline`: link será inserido após a execução bem-sucedida e a conferência do SHA.
+- `main`: [execução do GitHub Actions](https://github.com/eltongarbin/desafio-arquitetura-era-ia-2/actions/runs/51166763366) — SHA `24c24e1ef69be0e7b35ff4e51f8c3f6c92b4809a` (`push`, concluída com sucesso).
+- `v1-baseline`: [execução do GitHub Actions](https://github.com/eltongarbin/desafio-arquitetura-era-ia-2/actions/runs/51170368355) — SHA `24c24e1ef69be0e7b35ff4e51f8c3f6c92b4809a` (`workflow_dispatch`, concluída com sucesso).
 
 ## Mapa de decisões
 
