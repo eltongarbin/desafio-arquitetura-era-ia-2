@@ -1,0 +1,25 @@
+docs/adr/ADR-006-paired-quality-gate.md
+  s_f1ab001a6dca19::t_46aa895a4150e5 24
+  s_f1ab001a6dca19::t_d5943e631338a6 10
+  s_f1ab001a6dca19::t_a08adaa5ad747f 16
+  s_f1ab001a6dca19::t_b79666b3f4abef 20
+README.md
+  s_f1ab001a6dca19::t_f0702b94a6c642 114
+  s_f1ab001a6dca19::t_bf99fee41bb333 121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a4004157066e8a97abe7052932f13f286469f2a",
+  "prompts": {},
+  "sessions": {
+    "s_f1ab001a6dca19": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3fe13c61-ae17-4b59-8cf3-f0d26fdc4730",
+        "model": "gpt-6-luna"
+      },
+      "human_author": "Elton Nascimento <elton.nascimento@ifood.com.br>"
+    }
+  }
+}
